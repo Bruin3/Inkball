@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImgCoordinate.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Inkball</a> &gt; <a href="index.source.html" class="el_package">inkball</a> &gt; <span class="el_source">ImgCoordinate.java</span></div><h1>ImgCoordinate.java</h1><pre class="source lang-java linenums">package inkball;
+
+import processing.core.PImage;
+
+/**
+ * This class extends the Coordinate class to include additional properties for images.
+ * It adds functionality to store and manipulate the color and sprite (image) associated with a coordinate.
+ * Additionally, it implements the Draw interface to provide a custom drawing behavior for the score.
+ */
+<span class="fc" id="L10">public class ImgCoordinate extends Coordinate implements Draw{</span>
+
+    /**
+     * The color of the image.
+     */
+    public int color;
+
+    /**
+     * The sprite (image) associated with this coordinate.
+     */
+    public PImage sprite;
+
+    /**
+     * Gets the color of this image.
+     *
+     * @return The current color of the image.
+     */
+    public int getColor() {
+<span class="fc" id="L28">        return color;</span>
+    }
+
+    /**
+     * Sets the color of this image.
+     *
+     * @param color The new color to set for this image.
+     */
+    public void setColor(int color) {
+<span class="fc" id="L37">        this.color = color;</span>
+<span class="fc" id="L38">    }</span>
+
+    /**
+     * Gets the sprite (image) associated with this coordinate.
+     *
+     * @return The current sprite of the coordinate.
+     */
+    public PImage getSprite() {
+<span class="fc" id="L46">        return sprite;</span>
+    }
+
+    /**
+     * Sets the sprite (image) for this coordinate.
+     *
+     * @param sprite The new sprite (image) to set for this coordinate.
+     */
+    public void setSprite(PImage sprite) {
+<span class="fc" id="L55">        this.sprite = sprite;</span>
+<span class="fc" id="L56">    }</span>
+
+    /**
+     * Draws the sprite at the coordinate's position.
+     *
+     * @param app The application context used for drawing the image.
+     */
+    public void draw(App app){
+<span class="fc" id="L64">        app.image(this.sprite, getX(), getY());</span>
+<span class="fc" id="L65">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

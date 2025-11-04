@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Line.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Inkball</a> &gt; <a href="index.source.html" class="el_package">inkball</a> &gt; <span class="el_source">Line.java</span></div><h1>Line.java</h1><pre class="source lang-java linenums">package inkball;
+
+import processing.core.PVector;
+
+import java.util.ArrayList;
+
+/**
+ * The Line class represents a line that can consist of multiple points.
+ * It provides functionality to add points, check for collisions with a ball or mouse,
+ * and return the normal vector of a line segment. Additionally, it implements
+ * the Draw interface to provide a custom drawing behavior for the score.
+ */
+public class Line extends Coordinate implements Draw{
+
+    /**
+     * A list of points (PVector objects).
+     * Each PVector contains an x and y coordinate for a point on the line.
+     */
+    public ArrayList&lt;PVector&gt; points;
+
+    /**
+     * Constructs a new Line object with an empty list of points.
+     */
+<span class="fc" id="L24">    public Line(){</span>
+<span class="fc" id="L25">        points = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L26">    }</span>
+
+    /**
+     * Adds a point to the line at the specified coordinates.
+     *
+     * @param x The x-coordinate of the point.
+     * @param y The y-coordinate of the point.
+     */
+    public void addPoint(float x, float y) {
+<span class="fc" id="L35">        points.add(new PVector(x, y));</span>
+<span class="fc" id="L36">    }</span>
+
+    /**
+     * Determines whether a ball at the given coordinates collides with the line.
+     *
+     * @param x The x-coordinate of the ball.
+     * @param y The y-coordinate of the ball.
+     * @return true if the ball collides with the line, false otherwise.
+     */
+    public boolean isBallCrash(float x, float y){
+<span class="fc" id="L46">        return isCrash(x, y, 12);</span>
+    }
+
+    /**
+     * Determines whether the mouse at the given coordinates collides with the line.
+     *
+     * @param mx The x-coordinate of the mouse.
+     * @param my The y-coordinate of the mouse.
+     * @return true if the mouse collides with the line, false otherwise.
+     */
+    public boolean isMouseCrash(float mx, float my) {
+<span class="fc" id="L57">        return isCrash(mx, my, 8);</span>
+    }
+
+    /**
+     * Determines whether a point at (x, y) is within a certain distance of the line.
+     *
+     * @param x The x-coordinate of the point.
+     * @param y The y-coordinate of the point.
+     * @param d The distance threshold for a collision.
+     * @return true if the point is within distance d from the line, false otherwise.
+     */
+    public boolean isCrash(float x, float y, float d){
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (int i = 0; i &lt; points.size() - 1; i++) {</span>
+            // p1(x1, y1)
+<span class="fc" id="L71">            float x1 = points.get(i).x;</span>
+<span class="fc" id="L72">            float y1 = points.get(i).y;</span>
+            // p2(x2, y2)
+<span class="fc" id="L74">            float x2 = points.get(i + 1).x;</span>
+<span class="fc" id="L75">            float y2 = points.get(i + 1).y;</span>
+            // Check if the point is close to the line segment
+<span class="fc" id="L77">            float dotProduct1 = (x - x1) * (x2 - x1) + (y - y1) * (y2 - y1);</span>
+<span class="fc" id="L78">            float dotProduct2 = (x - x2) * (x1 - x2) + (y - y2) * (y1 - y2);</span>
+            // If the point is within the distance d of the line
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            if (Math.abs((y2 - y1) * x - (x2 - x1) * y + x2 * y1 - y2 * x1) / App.dist(x1, y1, x2, y2) &lt; d){</span>
+<span class="fc bfc" id="L81" title="All 4 branches covered.">                if (dotProduct1 &gt; 0 &amp;&amp; dotProduct2 &gt; 0){</span>
+<span class="fc" id="L82">                    return true;</span>
+                }
+            }
+        }
+<span class="fc" id="L86">        return false;</span>
+    }
+
+    /**
+     * Returns the normal vectors of a line segment close to the point (x, y).
+     *
+     * @param x The x-coordinate of the point.
+     * @param y The y-coordinate of the point.
+     * @return An array containing two PVector objects representing the normal vectors of the line segment.
+     */
+    public PVector[] returnLineVector(float x, float y){
+<span class="fc" id="L97">        PVector[] v = new PVector[2];</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (int i = 0; i &lt; points.size() - 1; i++) {</span>
+            //p1(x1, y1)
+<span class="fc" id="L100">            float x1 = points.get(i).x;</span>
+<span class="fc" id="L101">            float y1 = points.get(i).y;</span>
+            //p2(x2, y2)
+<span class="fc" id="L103">            float x2 = points.get(i + 1).x;</span>
+<span class="fc" id="L104">            float y2 = points.get(i + 1).y;</span>
+            //The distance between a point and a line
+<span class="fc" id="L106">            float dotProduct1 = (x - x1) * (x2 - x1) + (y - y1) * (y2 - y1);</span>
+<span class="fc" id="L107">            float dotProduct2 = (x - x2) * (x1 - x2) + (y - y2) * (y1 - y2);</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">            if (Math.abs((y2 - y1) * x - (x2 - x1) * y + x2 * y1 - y2 * x1) / App.dist(x1, y1, x2, y2) &lt; 12){</span>
+<span class="fc bfc" id="L109" title="All 4 branches covered.">                if (dotProduct1 &gt; 0 &amp;&amp; dotProduct2 &gt; 0){</span>
+<span class="fc" id="L110">                    v[0] = new PVector(y1 - y2, x2 - x1);</span>
+<span class="fc" id="L111">                    v[1] = new PVector(y2 - y1, x1 - x2);</span>
+<span class="fc" id="L112">                    return v;</span>
+                }
+            }
+        }
+<span class="fc" id="L116">        return null;</span>
+    }
+
+    /**
+     * Draws the line on the application window.
+     *
+     * @param app The application context used to draw the line.
+     */
+    public void draw(App app) {
+<span class="fc" id="L125">        app.strokeWeight(10);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        for (int i = 0; i &lt; points.size() - 1; i++) {</span>
+<span class="fc" id="L127">            PVector p1 = points.get(i);</span>
+<span class="fc" id="L128">            PVector p2 = points.get(i + 1);</span>
+<span class="fc" id="L129">            app.line(p1.x, p1.y, p2.x, p2.y);</span>
+        }
+<span class="fc" id="L131">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

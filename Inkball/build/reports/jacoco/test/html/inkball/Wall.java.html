@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Wall.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Inkball</a> &gt; <a href="index.source.html" class="el_package">inkball</a> &gt; <span class="el_source">Wall.java</span></div><h1>Wall.java</h1><pre class="source lang-java linenums">package inkball;
+
+/**
+ * The Wall class represents a wall in the Inkball game.
+ * It extends ImgCoordinate, allowing it to have a position, sprite (image), and color.
+ * The wall can be &quot;crashed&quot; 3 times, and its appearance changes based on the number of crashes.
+ */
+public class Wall extends ImgCoordinate{
+
+    /**
+     * The number of times the wall has been crashed into.
+     */
+    private int crashTimes;
+
+    /**
+     * Constructs a Wall object with a specified color and position.
+     * The wall starts with 0 crashes and its sprite is loaded based on the provided color.
+     *
+     * @param color The color of the wall.
+     * @param app The application context used to load the wall's sprite.
+     * @param x The x-coordinate of the wall.
+     * @param y The y-coordinate of the wall.
+     */
+<span class="fc" id="L24">    public Wall(int color, App app, float x, float y){</span>
+<span class="fc" id="L25">        this.crashTimes = 0;</span>
+<span class="fc" id="L26">        setColor(color);</span>
+<span class="fc" id="L27">        setSprite(app.loadImage(&quot;src/main/resources/inkball/wall&quot; + getColor() + &quot;.png&quot;));</span>
+<span class="fc" id="L28">        setX(x);</span>
+<span class="fc" id="L29">        setY(y);</span>
+<span class="fc" id="L30">    }</span>
+
+    /**
+     * Gets the number of times the wall has been crashed into.
+     *
+     * @return The current number of crash times.
+     */
+    public int getCrashTimes() {
+<span class="fc" id="L38">        return crashTimes;</span>
+    }
+
+    /**
+     * Sets the number of crash times for the wall.
+     *
+     * @param crashTimes The new crash times value.
+     */
+    public void setCrashTimes(int crashTimes) {
+<span class="fc" id="L47">        this.crashTimes = crashTimes;</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Updates the wall's state based on its own color or a collision with the ball color.
+     * The wall's sprite changes depending on the number of times it has been crashed into.
+     *
+     * @param app The application context used to load the updated sprite.
+     * @param color The color of the object that crashes into the wall.
+     */
+    public void crashWall(App app, int color){
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (getColor() == 0){</span>
+<span class="fc" id="L59">            crashTimes++;</span>
+        } else {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            if (getColor() == color){</span>
+<span class="fc" id="L62">                crashTimes++;</span>
+            }
+        }
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (crashTimes == 1){</span>
+<span class="fc" id="L66">            setSprite(app.loadImage(&quot;src/main/resources/inkball/wallOneSmashed&quot; + getColor() + &quot;.png&quot;));</span>
+        }
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (crashTimes == 2){</span>
+<span class="fc" id="L69">            setSprite(app.loadImage(&quot;src/main/resources/inkball/wallTwoSmashed&quot; + getColor() + &quot;.png&quot;));</span>
+        }
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (crashTimes == 3){</span>
+<span class="fc" id="L72">            setSprite(app.loadImage(&quot;src/main/resources/inkball/tile.png&quot;));</span>
+        }
+<span class="fc" id="L74">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

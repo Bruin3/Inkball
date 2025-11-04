@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>App.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Inkball</a> &gt; <a href="index.source.html" class="el_package">inkball</a> &gt; <span class="el_source">App.java</span></div><h1>App.java</h1><pre class="source lang-java linenums">package inkball;
+
+import processing.core.PApplet;
+import processing.data.JSONArray;
+import processing.data.JSONObject;
+import processing.event.KeyEvent;
+import processing.event.MouseEvent;
+
+import java.util.*;
+
+/**
+ * The App class serves as the main entry point for the Inkball game.
+ * It extends Processing's PApplet class to handle the game loop, drawing, and user input.
+ * The game includes features such as timed levels, score tracking, music, and interactive elements like player-drawn lines and walls.
+ */
+public class App extends PApplet {
+
+    /**
+     * Size of each cell in the game grid, in pixels.
+     */
+    public static final int CELLSIZE = 32; //8;
+
+    /**
+     * Height of each cell in the game grid, in pixels.
+     */
+    public static final int CELLHEIGHT = 32;
+
+    /**
+     * Height of the top bar in the game, in pixels.
+     */
+    public static final int TOPBAR = 64;
+
+    /**
+     * Width of the game window, in pixels.
+     */
+<span class="fc" id="L36">    public static int WIDTH = 576;</span>
+
+    /**
+     * Height of the game window, including the board and top bar, in pixels.
+     */
+<span class="fc" id="L41">    public static int HEIGHT = 640;</span>
+
+    /**
+     * Width of the game board, in number of cells.
+     */
+    public static final int BOARD_WIDTH = 18;
+
+    /**
+     * Height of the game board, in number of cells.
+     */
+    public static final int BOARD_HEIGHT = 18;
+
+
+    /**
+     * Frames per second (FPS) of the game.
+     */
+    public static final int FPS = 60;
+
+    /**
+     * Path to the configuration file for the game.
+     */
+    public String configPath;
+
+    /**
+     * Boolean indicating whether the game has started.
+     */
+    public boolean start;
+
+    /**
+     * Boolean indicating whether the game is paused.
+     */
+    public boolean pause;
+
+    /**
+     * Time object that tracks and displays the current game time.
+     */
+    public Time time;
+
+    /**
+     * Score object that tracks and displays the current game score.
+     */
+    public Score score;
+
+    /**
+     * JSONObject that holds the data from the configuration file (config.json).
+     */
+    public JSONObject json;
+
+    /**
+     * JSONArray that holds level data from the configuration file (config.json).
+     */
+    public JSONArray levels;
+
+    /**
+     * Integer representing the current game level.
+     */
+    public int currentLevel;
+
+    /**
+     * Board object that represents the game board and display various function in the game.
+     */
+    public Board board;
+
+    /**
+     * Line object that represents the currently drawn line by the player.
+     */
+    public Line currentLine;
+
+    /**
+     * Message object that displays game messages, such as pause, game over or time run out.
+     */
+    public Message message;
+
+    /**
+     * Double representing the score from the last completed level.
+     */
+    public double lastLevelScore;
+
+    /**
+     * Used hashmap to store various musics such as background music, crash music and so on in the game.
+     */
+    public HashMap&lt;String, Music&gt; musics;
+
+    /**
+     * Constructor for the App class.
+     * Initializes the game components such as configuration, time, score, music, and messages.
+     */
+<span class="fc" id="L128">    public App() {</span>
+<span class="fc" id="L129">        this.configPath = &quot;config.json&quot;;</span>
+<span class="fc" id="L130">        this.time = new Time();</span>
+<span class="fc" id="L131">        this.score = new Score();</span>
+<span class="fc" id="L132">        this.currentLine = null;</span>
+<span class="fc" id="L133">        this.message = new Message();</span>
+<span class="fc" id="L134">        musics = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L135">    }</span>
+
+    /**
+     * Initialise the setting of the window size.
+     */
+	@Override
+    public void settings() {
+<span class="fc" id="L142">        size(WIDTH, HEIGHT);</span>
+<span class="fc" id="L143">    }</span>
+
+    /**
+     * Loads game resources such as images, initializes game elements such as the player and board.
+     * It also sets up the level time and music playback.
+     */
+	@Override
+    public void setup() {
+<span class="fc" id="L151">        frameRate(FPS);</span>
+<span class="fc" id="L152">        this.board = new Board(this);</span>
+<span class="fc" id="L153">        start = true;</span>
+<span class="fc" id="L154">        pause = false;</span>
+<span class="fc" id="L155">        currentLevel = 1;</span>
+<span class="fc" id="L156">        json = loadJSONObject(configPath);</span>
+<span class="fc" id="L157">        board.setScoreIncreaseFromHoleCapture(json.getJSONObject(&quot;score_increase_from_hole_capture&quot;));</span>
+<span class="fc" id="L158">        board.setScoreDecreaseFromWrongHole(json.getJSONObject(&quot;score_decrease_from_wrong_hole&quot;));</span>
+<span class="fc" id="L159">        levels = json.getJSONArray(&quot;levels&quot;);</span>
+<span class="fc" id="L160">        time.setTime(levels.getJSONObject(currentLevel - 1).getInt(&quot;time&quot;));</span>
+<span class="fc" id="L161">        board.levelInitial(levels.getJSONObject(currentLevel - 1), this);</span>
+<span class="fc" id="L162">        lastLevelScore = 0;</span>
+<span class="fc" id="L163">        musics.put(&quot;backgroundMusic&quot;, new Music(&quot;src/main/resources/inkball/BackgroundMusic.wav&quot;));</span>
+<span class="fc" id="L164">        musics.put(&quot;crashMusic&quot;, new Music(&quot;src/main/resources/inkball/Crash.wav&quot;));</span>
+<span class="fc" id="L165">        musics.put(&quot;ballSpawnerMusic&quot;, new Music(&quot;src/main/resources/inkball/Spawner.wav&quot;));</span>
+<span class="fc" id="L166">        musics.put(&quot;failHoleMusic&quot;, new Music(&quot;src/main/resources/inkball/FailHole.wav&quot;));</span>
+<span class="fc" id="L167">        musics.put(&quot;rightHoleMusic&quot;, new Music(&quot;src/main/resources/inkball/BallInHole.wav&quot;));</span>
+<span class="fc" id="L168">        musics.get(&quot;backgroundMusic&quot;).playMusic();</span>
+<span class="fc" id="L169">        musics.get(&quot;backgroundMusic&quot;).loop();</span>
+<span class="fc" id="L170">        musics.get(&quot;backgroundMusic&quot;).decreaseVolume();</span>
+<span class="fc" id="L171">    }</span>
+
+    /**
+     * Receive key pressed signal from the keyboard.
+     * Press r to restart current level.
+     * Press space to pause or resume game.
+     *
+     * @param event The key event.
+     */
+	@Override
+    public void keyPressed(KeyEvent event){
+        //press r to restart game
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (event.getKey() == 'r') {</span>
+            //Back to the first level
+<span class="fc" id="L185">            musics.get(&quot;backgroundMusic&quot;).startMusic();</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">            if (message.messageNum == 2){</span>
+<span class="fc" id="L187">                currentLevel = 1;</span>
+<span class="fc" id="L188">                displayLevel();</span>
+            } else {
+<span class="fc" id="L190">                displayLevel();</span>
+<span class="fc" id="L191">                score.setScore(lastLevelScore);</span>
+            }
+<span class="fc" id="L193">            time.setTime(levels.getJSONObject(currentLevel - 1).getInt(&quot;time&quot;));</span>
+<span class="fc" id="L194">            start = true;</span>
+<span class="fc" id="L195">            pause = false;</span>
+<span class="fc" id="L196">            message.messageNum = 0;</span>
+        }
+        //press space to pause game
+<span class="fc bfc" id="L199" title="All 4 branches covered.">        if (event.getKey() == ' ' &amp;&amp; start) {</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            pause = !pause;</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">            if (message.messageNum == 1){</span>
+<span class="fc" id="L202">                musics.get(&quot;backgroundMusic&quot;).startMusic();</span>
+<span class="fc" id="L203">                message.messageNum = 0;</span>
+            }else {
+<span class="fc" id="L205">                musics.get(&quot;backgroundMusic&quot;).stopMusic();</span>
+<span class="fc" id="L206">                message.messageNum = 1;</span>
+            }
+        }
+<span class="fc" id="L209">    }</span>
+
+    /**
+     * Handles mouse press events to allow the player to draw lines in the game.
+     *
+     * @param e The mouse event.
+     */
+    @Override
+    public void mousePressed(MouseEvent e) {
+        // create a new player-drawn line object
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (e.getY() &gt;= App.TOPBAR){</span>
+<span class="fc bfc" id="L220" title="All 4 branches covered.">            if (e.getButton() == LEFT &amp;&amp; start) {</span>
+                // Left mouse button down to create a new line
+<span class="fc" id="L222">                currentLine = new Line();</span>
+<span class="fc" id="L223">                currentLine.addPoint(mouseX, mouseY);</span>
+<span class="fc" id="L224">                board.lines.add(currentLine);  // Adds a line to the line list</span>
+            }
+        }
+<span class="fc" id="L227">    }</span>
+
+    /**
+     * Handles mouse dragging to add points to the drawn line or remove the line.
+     *
+     * @param e The mouse event.
+     */
+	@Override
+    public void mouseDragged(MouseEvent e) {
+        // add line segments to player-drawn line object if left mouse button is held
+<span class="fc bfc" id="L237" title="All 8 branches covered.">        if (e.getButton() == LEFT &amp;&amp; currentLine != null &amp;&amp; start &amp;&amp; e.getY() &gt;= App.TOPBAR) {</span>
+            // Left drag to add a new point to the line
+<span class="fc" id="L239">            currentLine.addPoint(e.getX(), e.getY());</span>
+        }
+		// remove player-drawn line object if right mouse button is held or left mouse plus control are held
+		// and mouse position collides with the line
+<span class="pc bpc" id="L243" title="1 of 8 branches missed.">        if ((e.getButton() == RIGHT || (e.getButton() == LEFT &amp;&amp; keyCode == CONTROL)) &amp;&amp; start) {</span>
+            // Right drag to delete the colliding lines
+<span class="fc bfc" id="L245" title="All 2 branches covered.">            for (int i = board.lines.size() - 1; i &gt;= 0; i--) {</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">                if (board.lines.get(i).isMouseCrash(mouseX, mouseY)) {</span>
+<span class="fc" id="L247">                    board.lines.remove(i);  // delete line</span>
+<span class="fc" id="L248">                    break;</span>
+                }
+            }
+        }
+<span class="fc" id="L252">    }</span>
+
+    /**
+     * Draws the current frame of the game, including the board, score, and any game messages.
+     */
+	@Override
+    public void draw() {
+
+        //----------------------------------
+        //display Board for current level:
+        //----------------------------------
+<span class="fc bfc" id="L263" title="All 2 branches covered.">        if (board.levelCompleted){</span>
+<span class="fc" id="L264">            lastLevelScore = score.getScore();</span>
+<span class="fc" id="L265">            currentLevel++;</span>
+<span class="fc" id="L266">            displayLevel();</span>
+<span class="fc" id="L267">            board.levelCompleted = false;</span>
+        }
+<span class="fc" id="L269">        this.time.draw(this);</span>
+<span class="fc" id="L270">        this.time.tick(this);</span>
+<span class="fc" id="L271">        this.board.draw(this);</span>
+<span class="fc" id="L272">        stroke(192, 192, 192);</span>
+<span class="fc" id="L273">        fill(192, 192, 192);</span>
+<span class="fc" id="L274">        rect(167, 10, 24, 44);</span>
+
+        //----------------------------------
+        //display score
+        //----------------------------------
+<span class="fc" id="L279">        this.score.draw(this);</span>
+
+		//----------------------------------
+        //----------------------------------
+		//display game end message
+<span class="fc" id="L284">        message.draw(this);</span>
+<span class="fc" id="L285">    }</span>
+
+    /**
+     * Loads and displays the current level.
+     */
+    public void displayLevel() {
+<span class="fc bfc" id="L291" title="All 2 branches covered.">        if (levels.size() &gt;= currentLevel){</span>
+<span class="fc" id="L292">            this.board = new Board(this);</span>
+<span class="fc" id="L293">            board.setScoreIncreaseFromHoleCapture(json.getJSONObject(&quot;score_increase_from_hole_capture&quot;));</span>
+<span class="fc" id="L294">            board.setScoreDecreaseFromWrongHole(json.getJSONObject(&quot;score_decrease_from_wrong_hole&quot;));</span>
+<span class="fc" id="L295">            board.levelInitial(levels.getJSONObject(currentLevel - 1), this);</span>
+<span class="fc" id="L296">            time.setTime(levels.getJSONObject(currentLevel - 1).getInt(&quot;time&quot;));</span>
+        } else {
+<span class="fc" id="L298">            message.messageNum = 2;</span>
+<span class="fc" id="L299">            start = false;</span>
+        }
+<span class="fc" id="L301">    }</span>
+
+    /**
+     * The main method to start the game.
+     *
+     * @param args The command-line arguments.
+     */
+    public static void main(String[] args) {
+<span class="fc" id="L309">        PApplet.main(&quot;inkball.App&quot;);</span>
+<span class="fc" id="L310">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

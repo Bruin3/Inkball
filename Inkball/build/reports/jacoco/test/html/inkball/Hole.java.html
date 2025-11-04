@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Hole.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Inkball</a> &gt; <a href="index.source.html" class="el_package">inkball</a> &gt; <span class="el_source">Hole.java</span></div><h1>Hole.java</h1><pre class="source lang-java linenums">package inkball;
+
+/**
+ * This class represents a hole in the Inkball game.
+ * It extends ImgCoordinate and includes properties such as coordinate, color and sprite.
+ * The hole is responsible for attracting balls in the game based on their proximity.
+ */
+public class Hole extends ImgCoordinate{
+    /**
+     * Constructs a Hole object with a specified color and coordinates in the specified application context.
+     *
+     * @param color The color of the hole.
+     * @param app The application context used to load the image and handle rendering.
+     * @param x The x-coordinate of the hole.
+     * @param y The y-coordinate of the hole.
+     */
+<span class="fc" id="L17">    public Hole(int color, App app, float x, float y){</span>
+<span class="fc" id="L18">        setColor(color);</span>
+<span class="fc" id="L19">        setSprite(app.loadImage(&quot;src/main/resources/inkball/hole&quot; + getColor() + &quot;.png&quot;));</span>
+<span class="fc" id="L20">        setX(x);</span>
+<span class="fc" id="L21">        setY(y);</span>
+<span class="fc" id="L22">    }</span>
+
+    /**
+     * Determines whether a ball with coordinate (x, y) is close enough to be attracted to the hole.
+     *
+     * @param x The x-coordinate of the ball.
+     * @param y The y-coordinate of the ball.
+     * @return true if the ball is within attraction range, false otherwise.
+     */
+    public boolean isHoleAttracted(float x, float y){
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        return App.dist(x + 12, y + 12, getX() + 32, getY() + 32) &lt;= 32;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

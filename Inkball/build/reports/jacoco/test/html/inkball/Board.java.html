@@ -1,0 +1,592 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Board.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Inkball</a> &gt; <a href="index.source.html" class="el_package">inkball</a> &gt; <span class="el_source">Board.java</span></div><h1>Board.java</h1><pre class="source lang-java linenums">package inkball;
+
+import processing.core.PVector;
+import processing.data.JSONArray;
+import processing.data.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * The Board class represents the game board in the Inkball game.
+ * It contains the layout of the game elements, manages balls, walls, holes, and spawners,
+ * and handles collision detection and level initialization. Additionally, it implements
+ * the Draw interface to provide a custom drawing behavior for the score.
+ *
+ */
+public class Board implements Draw{
+
+    /**
+     * 2D array representing the game board with various game elements like walls and tiles.
+     */
+    public ImgCoordinate[][] bricks;
+
+    /**
+     * Records the  wall that turns yellow when the game ends.
+     */
+    public Wall wall1;
+
+    /**
+     * Records the axisymmetric wall that turns yellow when the game ends.
+     */
+    public Wall wall2;
+
+    /**
+     * A HashMap that holds the score increase values when a ball is captured in the correct hole.
+     */
+    public HashMap&lt;String, Integer&gt; scoreIncreaseFromHoleCapture;
+
+    /**
+     * A HashMap that holds the score decrease values when a ball falls into the wrong hole.
+     */
+    public HashMap&lt;String, Integer&gt; scoreDecreaseFromWrongHole;
+
+    /**
+     * The file path of the level layout configuration.
+     */
+    public String layout;
+
+    /**
+     * Handles the spawn interval of the balls.
+     */
+    public SpawnInterval spawnInterval;
+
+    /**
+     * Modifier for score increase from hole capture.
+     */
+    public double scoreIncreaseFromHoleCaptureModifier;
+
+    /**
+     * Modifier for score decrease from wrong hole.
+     */
+    public double scoreDecreaseFromWrongHoleModifier;
+
+    /**
+     * A list of all the balls currently in the game.
+     */
+    public ArrayList&lt;Ball&gt; balls;
+
+    /**
+     * Number of balls currently on the board.
+     */
+    public int boardBalls;
+
+    /**
+     * A list of all the lines drawn by the player.
+     */
+    public ArrayList&lt;Line&gt; lines;
+
+    /**
+     * A list of hole coordinates.
+     */
+    public ArrayList&lt;PVector&gt; holes;
+
+    /**
+     * A list of spawner coordinates.
+     */
+    public ArrayList&lt;PVector&gt; spawners;
+
+    /**
+     * Indicates whether the game should record time when all balls in the right hole.
+     */
+    public boolean markRecordTime;
+
+    /**
+     * Indicates whether the current level has been completed.
+     */
+    public boolean levelCompleted;
+
+    /**
+     * Constructs a Board object and initializes its components like bricks, balls, and spawners.
+     *
+     * @param app The application context used to manage the game state and resources.
+     */
+<span class="fc" id="L109">    public Board(App app){</span>
+<span class="fc" id="L110">        bricks = new ImgCoordinate[App.BOARD_WIDTH][App.BOARD_WIDTH];</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        for (int i = 0; i &lt; App.BOARD_WIDTH; i++) {</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">            for (int j = 0; j &lt; App.BOARD_HEIGHT; j++) {</span>
+<span class="fc" id="L113">                bricks[i][j] = new Tile(app, j * App.CELLSIZE, (i + 2) * App.CELLHEIGHT);</span>
+            }
+        }
+<span class="fc" id="L116">        scoreIncreaseFromHoleCapture = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L117">        scoreDecreaseFromWrongHole = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L118">        balls = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L119">        boardBalls = 0;</span>
+<span class="fc" id="L120">        lines = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L121">        holes = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L122">        spawners = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L123">        spawnInterval = new SpawnInterval();</span>
+<span class="fc" id="L124">        markRecordTime = false;</span>
+<span class="fc" id="L125">        levelCompleted = false;</span>
+<span class="fc" id="L126">        wall1 = null;</span>
+<span class="fc" id="L127">        wall2 = null;</span>
+<span class="fc" id="L128">    }</span>
+
+    /**
+     * Sets the score increase values when a ball is captured in the correct hole.
+     *
+     * @param json A JSONObject containing the score values for different ball colors.
+     */
+    public void setScoreIncreaseFromHoleCapture(JSONObject json) {
+<span class="fc" id="L136">        Set&lt;String&gt; keys = json.keys();</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (String color: keys) {</span>
+<span class="fc" id="L138">            int mark = json.getInt(color);</span>
+<span class="fc" id="L139">            scoreIncreaseFromHoleCapture.put(color, mark);</span>
+<span class="fc" id="L140">        }</span>
+<span class="fc" id="L141">    }</span>
+
+    /**
+     * Sets the score decrease values when a ball falls into the wrong hole.
+     *
+     * @param json A JSONObject containing the penalty values for different ball colors.
+     */
+    public void setScoreDecreaseFromWrongHole(JSONObject json) {
+<span class="fc" id="L149">        Set&lt;String&gt; keys = json.keys();</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        for (String color: keys) {</span>
+<span class="fc" id="L151">            int mark = json.getInt(color);</span>
+<span class="fc" id="L152">            scoreDecreaseFromWrongHole.put(color, mark);</span>
+<span class="fc" id="L153">        }</span>
+<span class="fc" id="L154">    }</span>
+
+    /**
+     * Initializes the game board layout, spawn intervals, and ball properties for the current level.
+     *
+     * @param levelInfo A JSONObject containing the level information.
+     * @param app The application context used for loading game elements and configurations.
+     */
+    public void levelInitial(JSONObject levelInfo, App app){
+<span class="fc" id="L163">        layout = levelInfo.getString(&quot;layout&quot;);</span>
+<span class="fc" id="L164">        spawnInterval.setSpawnInterval(levelInfo.getInt(&quot;spawn_interval&quot;));</span>
+<span class="fc" id="L165">        scoreIncreaseFromHoleCaptureModifier = levelInfo.getDouble(&quot;score_increase_from_hole_capture_modifier&quot;);</span>
+<span class="fc" id="L166">        scoreDecreaseFromWrongHoleModifier = levelInfo.getDouble(&quot;score_decrease_from_wrong_hole_modifier&quot;);</span>
+<span class="fc" id="L167">        JSONArray jsonBalls = levelInfo.getJSONArray(&quot;balls&quot;);</span>
+<span class="fc" id="L168">        try (BufferedReader reader = new BufferedReader(new FileReader(layout))) {</span>
+            String line;//record line
+<span class="fc" id="L170">            int lineNum = 0;//record line number,y</span>
+<span class="pc bpc" id="L171" title="1 of 4 branches missed.">            while ((line = reader.readLine()) != null &amp;&amp; lineNum &lt; 18) {</span>
+<span class="fc" id="L172">                char[] charLine = line.toCharArray();</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">                for (int i = 0; i &lt; (Math.min(charLine.length, 18)); i++) {</span>
+<span class="fc" id="L174">                    setBricks(lineNum, i, charLine, app);</span>
+<span class="fc bfc" id="L175" title="All 4 branches covered.">                    if (charLine[i] == 'B' || charLine[i] == 'H'){</span>
+<span class="fc" id="L176">                        i++;</span>
+                    }
+                }
+<span class="fc" id="L179">                lineNum++;</span>
+<span class="fc" id="L180">            }</span>
+<span class="nc" id="L181">        } catch (IOException e) {</span>
+<span class="nc" id="L182">            e.printStackTrace();</span>
+<span class="fc" id="L183">        }</span>
+        //read the candidate balls
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        for (int i = 0; i &lt; jsonBalls.size(); i++) {</span>
+<span class="fc" id="L186">            Ball ball = new Ball(returnNumColor(jsonBalls.getString(i)), app, 17 + i * 30, 20);</span>
+<span class="fc" id="L187">            balls.add(ball);</span>
+        }
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        if (boardBalls == 0){</span>
+<span class="nc" id="L190">            app.board.spawnInterval.setFrame(5);</span>
+<span class="nc" id="L191">            app.board.spawnInterval.setTime((float) 0);</span>
+        }
+<span class="fc" id="L193">    }</span>
+
+    /**
+     * Returns the corresponding color ID for a given color name.
+     *
+     * @param color The name of the color.
+     * @return The corresponding color ID.
+     */
+    public int returnNumColor(String color){
+<span class="fc bfc" id="L202" title="All 6 branches covered.">        switch (color){</span>
+            case &quot;grey&quot;:
+<span class="fc" id="L204">                return 0;</span>
+            case &quot;orange&quot;:
+<span class="fc" id="L206">                return 1;</span>
+            case &quot;blue&quot;:
+<span class="fc" id="L208">                return 2;</span>
+            case &quot;green&quot;:
+<span class="fc" id="L210">                return 3;</span>
+            case &quot;yellow&quot;:
+<span class="fc" id="L212">                return 4;</span>
+        }
+<span class="fc" id="L214">        return 0;</span>
+    }
+
+    /**
+     * Returns the corresponding color name for a given color ID.
+     *
+     * @param color The ID of the color.
+     * @return The corresponding color name.
+     */
+    public String returnColor(int color){
+<span class="fc bfc" id="L224" title="All 6 branches covered.">        switch (color){</span>
+            case 0:
+<span class="fc" id="L226">                return &quot;grey&quot;;</span>
+            case 1:
+<span class="fc" id="L228">                return &quot;orange&quot;;</span>
+            case 2:
+<span class="fc" id="L230">                return &quot;blue&quot;;</span>
+            case 3:
+<span class="fc" id="L232">                return &quot;green&quot;;</span>
+            case 4:
+<span class="fc" id="L234">                return &quot;yellow&quot;;</span>
+        }
+<span class="fc" id="L236">        return &quot;grey&quot;;</span>
+    }
+
+    /**
+     * Sets up the bricks (e.g., walls, holes, spawners, balls) on the game board based on the input position (j,i).
+     *
+     * @param i The y-axis position on the board.
+     * @param j The x-axis position on the board.
+     * @param line The character array in the same line to find the color behind if necessary.
+     * @param app The application context used for creating the game elements.
+     */
+    public void setBricks(int i, int j, char[] line, App app) {
+<span class="fc bfc" id="L248" title="All 10 branches covered.">        if (line[j] == 'X' || line[j] == '1' || line[j] == '2' || line[j] == '3' || line[j] == '4'){</span>
+<span class="fc bfc" id="L249" title="All 2 branches covered.">            Wall wall = new Wall((line[j] == 'X') ? 0 : (line[j] - '0'), app, j * 32, (i + 2) * 32);</span>
+<span class="fc" id="L250">            bricks[i][j] = wall;</span>
+        }
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (line[j] == 'S'){</span>
+<span class="fc" id="L253">            Spawner spawner = new Spawner(app, j * 32, (i + 2) * 32);</span>
+<span class="fc" id="L254">            spawners.add(new PVector(i, j));</span>
+<span class="fc" id="L255">            bricks[i][j] = spawner;</span>
+        }
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        if (line[j] == 'H'){</span>
+<span class="fc" id="L258">            int color = line[j + 1] - '0';</span>
+<span class="fc bfc" id="L259" title="All 4 branches covered.">            if (!(color &lt; 0 || color &gt; 4)){</span>
+<span class="fc" id="L260">                Hole hole = new Hole(color, app, j * 32, (i + 2) * 32);</span>
+<span class="fc" id="L261">                holes.add(new PVector(i ,j));</span>
+<span class="fc" id="L262">                bricks[i][j] = hole;</span>
+<span class="fc" id="L263">                bricks[i][j + 1] = null;</span>
+<span class="fc" id="L264">                bricks[i + 1][j] = null;</span>
+<span class="fc" id="L265">                bricks[i + 1][j + 1] = null;</span>
+            }
+        }
+<span class="fc bfc" id="L268" title="All 2 branches covered.">        if (line[j] == 'B'){</span>
+<span class="fc" id="L269">            int color = line[j + 1] - '0';</span>
+<span class="fc bfc" id="L270" title="All 4 branches covered.">            if (!(color &lt; 0 || color &gt; 4)){</span>
+<span class="fc" id="L271">                Ball ball = new Ball(color, app, j * 32 + 4, (i + 2) * 32 + 4);</span>
+<span class="fc" id="L272">                ball.setMove(true);//balls in board can move</span>
+<span class="fc" id="L273">                boardBalls++;</span>
+<span class="fc" id="L274">                balls.add(ball);</span>
+            }
+        }
+<span class="fc bfc" id="L277" title="All 2 branches covered.">        if (line[j] == 'T'){</span>
+<span class="fc" id="L278">            TimedWall timedWall = new TimedWall(app, j * 32, (i + 2) * 32);</span>
+<span class="fc" id="L279">            bricks[i][j] = timedWall;</span>
+        }
+<span class="fc" id="L281">    }</span>
+
+    /**
+     * Detects if the ball is colliding with a wall's vertex based on the ball's next position,
+     * and change wall state and ball color if crashed.
+     *
+     * @param ball The ball object to check for collision.
+     * @param app The application context.
+     * @return True if the ball is crashing into a wall's vertex, false otherwise.
+     */
+    public boolean detectWallVertexCrash(Ball ball, App app){
+<span class="fc" id="L292">        float x = ball.getX() + ball.getxSpeed();// ball next position</span>
+<span class="fc" id="L293">        float y = ball.getY() + ball.getySpeed();// ball next position</span>
+<span class="fc" id="L294">        int a = (int)(x + 24 - (x + 24) % 32);</span>
+<span class="fc" id="L295">        int b = (int)(y + 24 - (y + 24) % 32);</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">        if (a &gt; x){</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">            if (b &gt; y){</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">                if ((a - x - 12) * (a - x - 12) + (b - y - 12) * (b - y - 12) &lt; 144){</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">                    if (detectWallVertex((b - 64) / 32, a / 32)){</span>
+<span class="fc" id="L300">                        Wall wall = returnWallByVertex((b - 64) / 32, a / 32);</span>
+                        //change wall
+<span class="fc" id="L302">                        wall.crashWall(app, ball.getColor());</span>
+                        //change ball color
+<span class="fc bfc" id="L304" title="All 2 branches covered.">                        if (wall.getColor() != 0){</span>
+<span class="fc" id="L305">                            ball.setColor(wall.getColor());</span>
+                        }
+<span class="fc" id="L307">                        return true;</span>
+                    }
+                }
+            }
+        }
+<span class="fc" id="L312">        return false;</span>
+    }
+
+    /**
+     * Returns the normal vector of the vertex that the ball may be collided with.
+     *
+     * @param ball The ball object.
+     * @return The normal vector of the vertex which may be collided with.
+     */
+    public PVector returnVertexVector(Ball ball){
+<span class="fc" id="L322">        PVector v = new PVector();</span>
+<span class="fc" id="L323">        int a = (int)align(ball.getX() + ball.getxSpeed() + 24);</span>
+<span class="fc" id="L324">        int b = (int)align(ball.getY() + ball.getySpeed() + 24);</span>
+<span class="fc" id="L325">        v.x = (int) (ball.getX() + ball.getxSpeed() + 12 - a);</span>
+<span class="fc" id="L326">        v.y = (int) (ball.getY() + ball.getySpeed() + 12 - b);</span>
+<span class="fc" id="L327">        return v;</span>
+    }
+
+    /**
+     * Checks if a point is a vertex of a wall.
+     *
+     * @param x The x-axis position of the point.
+     * @param y The y-axis position of the point.
+     * @return True if the point is a wall vertex, false otherwise.
+     */
+    public boolean detectWallVertex(int x, int y){
+<span class="fc bfc" id="L338" title="All 8 branches covered.">        return bricks[x][y] instanceof Wall || bricks[x - 1][y] instanceof Wall || bricks[x][y - 1] instanceof Wall || bricks[x - 1][y - 1] instanceof Wall;</span>
+    }
+
+    /**
+     * Returns the wall object associated with the given vertex.
+     *
+     * @param x x-axis position of the vertex.
+     * @param y y-axis position of the vertex.
+     * @return The wall object at the given vertex.
+     */
+    public Wall returnWallByVertex(int x, int y){
+<span class="fc bfc" id="L349" title="All 2 branches covered.">        if (bricks[x][y] instanceof Wall){</span>
+<span class="fc" id="L350">            return (Wall) bricks[x][y];</span>
+        }
+<span class="fc bfc" id="L352" title="All 2 branches covered.">        if (bricks[x - 1][y] instanceof Wall){</span>
+<span class="fc" id="L353">            return (Wall) bricks[x - 1][y];</span>
+        }
+<span class="fc bfc" id="L355" title="All 2 branches covered.">        if (bricks[x][y - 1] instanceof Wall){</span>
+<span class="fc" id="L356">            return (Wall) bricks[x][y - 1];</span>
+        }
+<span class="fc bfc" id="L358" title="All 2 branches covered.">        if (bricks[x - 1][y - 1] instanceof Wall){</span>
+<span class="fc" id="L359">            return (Wall) bricks[x - 1][y - 1];</span>
+        }
+<span class="fc" id="L361">        return null;</span>
+    }
+
+    /**
+     * Detects if the ball crashes into a wall's edge and then updates the ball's state as well as wall's color,
+     * and play crashed music.
+     *
+     * @param ball The ball object to check for collision.
+     * @param app The application context.
+     */
+    public void detectWallEdgeCrashAndChange(Ball ball, App app){
+<span class="fc" id="L372">        PVector rightWall = new PVector(align(ball.getCenterY()) / 32 - 2, align(ball.getCenterX() + ball.getRadius() + ball.getxSpeed()) / 32);</span>
+<span class="fc" id="L373">        PVector leftWall = new PVector(align(ball.getCenterY()) / 32 - 2, align(ball.getX() + ball.getxSpeed()) / 32);</span>
+<span class="fc bfc" id="L374" title="All 2 branches covered.">        if (ball.getxSpeed() &gt; 0){</span>
+            //right
+<span class="fc bfc" id="L376" title="All 4 branches covered.">            if (align(ball.getCenterX() + ball.getRadius()) != align(ball.getCenterX() + ball.getRadius() + ball.getxSpeed()) &amp;&amp; bricks[(int) rightWall.x][(int) rightWall.y] instanceof Wall){</span>
+                //wall change
+<span class="fc" id="L378">                ((Wall) bricks[(int) rightWall.x][(int) rightWall.y]).crashWall(app, ball.getColor());</span>
+                //change ball color
+<span class="fc bfc" id="L380" title="All 2 branches covered.">                if (bricks[(int) rightWall.x][(int) rightWall.y].getColor() != 0){</span>
+<span class="fc" id="L381">                    ball.setColor(bricks[(int) rightWall.x][(int) rightWall.y].getColor(), app);</span>
+                }
+                //speed change
+<span class="fc" id="L384">                ball.setxSpeed(-1 * ball.getxSpeed());</span>
+                //play music
+<span class="fc" id="L386">                app.musics.get(&quot;crashMusic&quot;).playMusic();</span>
+            }
+        } else {
+            //left
+<span class="fc bfc" id="L390" title="All 4 branches covered.">            if (align(ball.getX() + ball.getxSpeed()) != align(ball.getX()) &amp;&amp; bricks[(int) leftWall.x][(int) leftWall.y] instanceof Wall){</span>
+<span class="fc" id="L391">                ((Wall) bricks[(int) leftWall.x][(int) leftWall.y]).crashWall(app, ball.getColor());</span>
+<span class="fc bfc" id="L392" title="All 2 branches covered.">                if (bricks[(int) leftWall.x][(int) leftWall.y].getColor() != 0){</span>
+<span class="fc" id="L393">                    ball.setColor(bricks[(int) leftWall.x][(int) leftWall.y].getColor(), app);</span>
+                }
+<span class="fc" id="L395">                ball.setxSpeed(-1 * ball.getxSpeed());</span>
+<span class="fc" id="L396">                app.musics.get(&quot;crashMusic&quot;).playMusic();</span>
+            }
+        }
+<span class="fc" id="L399">        PVector downWall = new PVector(align(ball.getCenterY() + ball.getRadius() + ball.getySpeed()) / 32 - 2, align(ball.getCenterX()) / 32);</span>
+<span class="fc" id="L400">        PVector upWall =new PVector(align(ball.getY() + ball.getySpeed()) / 32 - 2, align(ball.getCenterX()) / 32);</span>
+<span class="fc bfc" id="L401" title="All 2 branches covered.">        if (ball.getySpeed() &gt; 0){</span>
+            //down
+<span class="fc bfc" id="L403" title="All 4 branches covered.">            if (align(ball.getCenterY() + ball.getRadius()) != align(ball.getCenterY() + ball.getRadius() + ball.getySpeed()) &amp;&amp; bricks[(int) (align(ball.getCenterY() + ball.getRadius() + ball.getySpeed()) / 32 - 2)][(int) (align(ball.getCenterX()) / 32)] instanceof Wall) {</span>
+<span class="fc" id="L404">                ((Wall) bricks[(int) downWall.x][(int) downWall.y]).crashWall(app, ball.getColor());</span>
+<span class="fc bfc" id="L405" title="All 2 branches covered.">                if (bricks[(int) downWall.x][(int) downWall.y].getColor() != 0){</span>
+<span class="fc" id="L406">                    ball.setColor(bricks[(int) downWall.x][(int) downWall.y].getColor(), app);</span>
+                }
+<span class="fc" id="L408">                ball.setySpeed(-1 * ball.getySpeed());</span>
+<span class="fc" id="L409">                app.musics.get(&quot;crashMusic&quot;).playMusic();</span>
+            }
+        } else {
+            //up
+<span class="fc bfc" id="L413" title="All 4 branches covered.">            if (align(ball.getY()) != align(ball.getY() + ball.getySpeed()) &amp;&amp; bricks[(int) upWall.x][(int) upWall.y] instanceof Wall){</span>
+<span class="fc" id="L414">                ((Wall) bricks[(int) upWall.x][(int) upWall.y]).crashWall(app, ball.getColor());</span>
+<span class="fc bfc" id="L415" title="All 2 branches covered.">                if (bricks[(int) upWall.x][(int) upWall.y].getColor() != 0){</span>
+<span class="fc" id="L416">                    ball.setColor(bricks[(int) upWall.x][(int) upWall.y].getColor(), app);</span>
+                }
+<span class="fc" id="L418">                ball.setySpeed(-1 * ball.getySpeed());</span>
+<span class="fc" id="L419">                app.musics.get(&quot;crashMusic&quot;).playMusic();</span>
+            }
+        }
+<span class="fc" id="L422">    }</span>
+
+    /**
+     * Detects if the ball has crashed into a line.
+     *
+     * @param x The x-coordinate of the ball's next position.
+     * @param y The y-coordinate of the ball's next position.
+     * @return True if the ball has crashed into a line, false otherwise.
+     */
+    public boolean detectLineCrash(float x, float y) {
+<span class="fc bfc" id="L432" title="All 2 branches covered.">        for (int i = lines.size() - 1; i &gt;= 0; i--) {</span>
+<span class="fc bfc" id="L433" title="All 2 branches covered.">            if (lines.get(i).isBallCrash(x + 12, y + 12)) {</span>
+<span class="fc" id="L434">                return lines.get(i).isBallCrash(x + 12, y + 12);</span>
+            }
+        }
+<span class="fc" id="L437">        return false;</span>
+    }
+
+    /**
+     * Returns the normal vectors of the line that the ball has crashed into.
+     *
+     * @param x The x-coordinate of the ball's next position.
+     * @param y The y-coordinate of the ball's next position.
+     * @return The normal vectors of the crashed line.
+     */
+    public PVector[] returnLineVector(float x, float y) {
+<span class="fc" id="L448">        PVector[] v = new PVector[2];</span>
+<span class="pc bpc" id="L449" title="1 of 2 branches missed.">        for (int i = lines.size() - 1; i &gt;= 0; i--) {</span>
+<span class="fc bfc" id="L450" title="All 2 branches covered.">            if (lines.get(i).isBallCrash(x + 12, y + 12)) {</span>
+<span class="fc" id="L451">                v = lines.get(i).returnLineVector(x + 12, y + 12);</span>
+<span class="fc" id="L452">                lines.remove(i);</span>
+<span class="fc" id="L453">                break;</span>
+            }
+        }
+<span class="fc" id="L456">        return v;</span>
+    }
+
+    /**
+     * Aligns the given value to the nearest multiple of 32.
+     *
+     * @param x The value to be aligned.
+     * @return The aligned value.
+     */
+    public float align(float x){
+<span class="fc" id="L466">        return x - x % 32;</span>
+    }
+
+    /**
+     * Detects if the ball's next position is being attracted by a hole.
+     *
+     * @param x The x-coordinate of the ball's next position.
+     * @param y The y-coordinate of the ball's next position.
+     * @return True if the ball is being attracted to a hole, false otherwise.
+     */
+    public boolean detectHoleAttracted(float x, float y) {
+<span class="fc bfc" id="L477" title="All 2 branches covered.">        for(PVector p: holes){</span>
+<span class="fc" id="L478">            Hole h = (Hole)bricks[(int) p.x][(int) p.y];</span>
+<span class="fc bfc" id="L479" title="All 2 branches covered.">            if (h.isHoleAttracted(x, y)){</span>
+<span class="fc" id="L480">                return h.isHoleAttracted(x, y);</span>
+            }
+<span class="fc" id="L482">        }</span>
+<span class="fc" id="L483">        return false;</span>
+    }
+
+    /**
+     * Returns the attraction vector for the ball when it is near a hole.
+     *
+     * @param x The x-coordinate of the ball.
+     * @param y The y-coordinate of the ball.
+     * @return The attraction vector for the ball.
+     */
+    public PVector returnAttractedVector(float x, float y) {
+<span class="fc" id="L494">        PVector f = new PVector();</span>
+<span class="fc bfc" id="L495" title="All 2 branches covered.">        for(PVector p: holes){</span>
+<span class="fc" id="L496">            Hole h = (Hole)bricks[(int) p.x][(int) p.y];</span>
+<span class="fc bfc" id="L497" title="All 2 branches covered.">            if (h.isHoleAttracted(x, y)){</span>
+<span class="fc" id="L498">                f = new PVector(h.getX() + 32 - x - 12,h.getY() + 32 - y - 12).normalize().mult((float) (1 / Math.pow(App.dist(h.getX() + 32, h.getY() + 32, x + 12, y + 12), 2) * 20));</span>
+<span class="fc" id="L499">                return f;</span>
+            }
+<span class="fc" id="L501">        }</span>
+<span class="fc" id="L502">        return f;</span>
+    }
+
+
+    /**
+     * Shrinks the ball when it is being attracted to a hole.
+     * Checks if the ball has been successfully captured by the hole and updates the score accordingly and play relevant music.
+     *
+     * @param ball The ball being attracted by the hole.
+     * @param app The application context.
+     */
+    public void ballAttractedChange(Ball ball, App app) {
+<span class="fc bfc" id="L514" title="All 2 branches covered.">        for(PVector p: holes){</span>
+<span class="fc" id="L515">            Hole h = (Hole)bricks[(int) p.x][(int) p.y];</span>
+<span class="fc bfc" id="L516" title="All 2 branches covered.">            if (h.isHoleAttracted(ball.getX(), ball.getY())){</span>
+<span class="fc" id="L517">                float d = App.dist(ball.getX() + 12, ball.getY() + 12, h.getX() + 32, h.getY() + 32);</span>
+<span class="fc" id="L518">                ball.setShrink(d / 32);</span>
+<span class="fc bfc" id="L519" title="All 2 branches covered.">                if (d &lt; 10){</span>
+<span class="fc" id="L520">                    balls.remove(ball);</span>
+<span class="fc" id="L521">                    app.board.boardBalls--;</span>
+<span class="fc bfc" id="L522" title="All 4 branches covered.">                    if (h.getColor() == 0 || h.getColor() == ball.getColor()) {</span>
+<span class="fc" id="L523">                        app.score.setScore((int) (app.score.getScore() + app.board.scoreIncreaseFromHoleCapture.get(returnColor(ball.getColor())) * app.board.scoreIncreaseFromHoleCaptureModifier));</span>
+<span class="fc" id="L524">                        app.musics.get(&quot;rightHoleMusic&quot;).playMusic();</span>
+                    }
+<span class="pc bpc" id="L526" title="1 of 6 branches missed.">                    if (h.getColor() != 0 &amp;&amp; ball.getColor() != 0 &amp;&amp; h.getColor() != ball.getColor()){</span>
+<span class="fc" id="L527">                        app.score.setScore((int) (app.score.getScore() - app.board.scoreDecreaseFromWrongHole.get(returnColor(ball.getColor())) * app.board.scoreDecreaseFromWrongHoleModifier));</span>
+<span class="fc" id="L528">                        ball.setX(app.board.balls.get(app.board.balls.size() - 1).getX() + 30);</span>
+<span class="fc" id="L529">                        ball.setY(20);</span>
+<span class="fc" id="L530">                        ball.setShrink(1);</span>
+<span class="fc" id="L531">                        ball.setMove(false);</span>
+<span class="fc" id="L532">                        Random random = new Random();</span>
+<span class="pc bpc" id="L533" title="1 of 2 branches missed.">                        ball.setxSpeed(random.nextBoolean() ? 1 : -1);</span>
+<span class="pc bpc" id="L534" title="1 of 2 branches missed.">                        ball.setySpeed(random.nextBoolean() ? 1 : -1);</span>
+<span class="fc" id="L535">                        balls.add(ball);</span>
+<span class="fc" id="L536">                        app.musics.get(&quot;failHoleMusic&quot;).playMusic();</span>
+                    }
+<span class="fc bfc" id="L538" title="All 2 branches covered.">                    if (balls.isEmpty()){</span>
+<span class="fc" id="L539">                        markRecordTime = true;</span>
+<span class="fc" id="L540">                        app.time.setFrame(0);</span>
+                    }
+                }
+            }
+<span class="fc" id="L544">        }</span>
+
+<span class="fc" id="L546">    }</span>
+
+    /**
+     * Draws all the game elements on the board, including walls, balls, lines, and spawn intervals.
+     * When timedWall's time is up, turn him into tile
+     *
+     * @param app The application context.
+     */
+    public void draw(App app) {
+<span class="fc bfc" id="L555" title="All 2 branches covered.">        for (int i = 0; i &lt; 18; i++) {</span>
+<span class="fc bfc" id="L556" title="All 2 branches covered.">            for (int j = 0; j &lt; 18; j++) {</span>
+<span class="fc bfc" id="L557" title="All 2 branches covered.">                if (bricks[i][j] != null){</span>
+<span class="fc bfc" id="L558" title="All 2 branches covered.">                    if (bricks[i][j] instanceof Wall){</span>
+<span class="fc" id="L559">                        Wall wall = (Wall) bricks[i][j];</span>
+<span class="fc bfc" id="L560" title="All 2 branches covered.">                        if (wall.getCrashTimes() == 3){</span>
+<span class="fc" id="L561">                            bricks[i][j] = new Tile(app, j * 32, (i + 2) * 32);</span>
+                        }
+                    }
+<span class="fc bfc" id="L564" title="All 2 branches covered.">                    if (bricks[i][j] instanceof TimedWall){</span>
+<span class="fc" id="L565">                        TimedWall timedWall = (TimedWall) bricks[i][j];</span>
+<span class="fc" id="L566">                        timedWall.tick(app);</span>
+<span class="fc bfc" id="L567" title="All 2 branches covered.">                        if (timedWall.state &lt; 0){</span>
+<span class="fc" id="L568">                            bricks[i][j] = new Tile(app, j * 32, (i + 2) * 32);</span>
+                        }
+                    }
+<span class="fc" id="L571">                    bricks[i][j].draw(app);</span>
+                }
+            }
+        }
+<span class="fc" id="L575">        spawnInterval.draw(app);</span>
+<span class="fc" id="L576">        spawnInterval.tick(app);</span>
+<span class="fc" id="L577">        app.stroke(0);</span>
+<span class="fc" id="L578">        app.rect(14, 14,30 * 5, 36);</span>
+<span class="fc bfc" id="L579" title="All 2 branches covered.">        for (int i = 0; i &lt; Math.min(balls.size(), 5 + boardBalls); i++) {</span>
+<span class="fc" id="L580">            balls.get(i).draw(app);</span>
+<span class="fc" id="L581">            balls.get(i).tick(app);</span>
+        }
+<span class="fc bfc" id="L583" title="All 2 branches covered.">        for (int i = 0; i &lt; lines.size(); i++) {</span>
+<span class="fc" id="L584">            lines.get(i).draw(app);</span>
+        }
+<span class="fc bfc" id="L586" title="All 4 branches covered.">        if (wall1 != null &amp;&amp; wall2 != null){</span>
+<span class="fc" id="L587">            wall1.draw(app);</span>
+<span class="fc" id="L588">            wall2.draw(app);</span>
+        }
+<span class="fc" id="L590">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

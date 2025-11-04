@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="inkball.BoardTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2024-10-20T02:55:05" hostname="coolguysmacbook.student.wireless.sydney.edu.au" time="0.019">
+  <properties/>
+  <testcase name="testDetectWallEdgeCrashAndChange()" classname="inkball.BoardTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Warning: the fonts "Times" and "Lucida Bright" are not available for the Java logical font "Serif", which may have unexpected appearance or behavior. Re-enable the "Times" font to remove this warning.
+Warning: the fonts "Times" and "Lucida Bright" are not available for the Java logical font "Serif", which may have unexpected appearance or behavior. Re-enable the "Times" font to remove this warning.
+]]></system-err>
+</testsuite>

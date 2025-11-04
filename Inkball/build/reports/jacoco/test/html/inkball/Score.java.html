@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Score.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Inkball</a> &gt; <a href="index.source.html" class="el_package">inkball</a> &gt; <span class="el_source">Score.java</span></div><h1>Score.java</h1><pre class="source lang-java linenums">package inkball;
+
+/**
+ * The Score class represents the score in the Inkball game.
+ * It extends the Coordinate class to include the score's name and value, as well as its position on the screen.
+ * Additionally, it implements the Draw interface to provide a custom drawing behavior for the score.
+ */
+public class Score extends Coordinate implements Draw{
+
+    /**
+     * The current game score.
+     */
+    private double score;
+
+    /**
+     * The name associated with the score, typically displayed as &quot;Score&quot;.
+     */
+    private String name;
+
+    /**
+     * Retrieves the current score.
+     *
+     * @return The current score as a double.
+     */
+    public double getScore() {
+<span class="fc" id="L26">        return score;</span>
+    }
+
+    /**
+     * Sets the current score to the specified value.
+     *
+     * @param score The new score value.
+     */
+    public void setScore(double score) {
+<span class="fc" id="L35">        this.score = score;</span>
+<span class="fc" id="L36">    }</span>
+
+    /**
+     * Retrieves the name associated with the score.
+     *
+     * @return The name of the score.
+     */
+    public String getName() {
+<span class="fc" id="L44">        return name;</span>
+    }
+
+    /**
+     * Constructs a Score object with an initial score of 0 and a name of &quot;Score&quot;.
+     * The score is displayed at coordinates (430, 32).
+     */
+<span class="fc" id="L51">    public Score (){</span>
+<span class="fc" id="L52">        this.score = 0;</span>
+<span class="fc" id="L53">        this.name = &quot;Score&quot;;</span>
+<span class="fc" id="L54">        setX(430);</span>
+<span class="fc" id="L55">        setY(32);</span>
+<span class="fc" id="L56">    }</span>
+
+    /**
+     * Draws the score on the application window.
+     *
+     * @param app The application context used to draw the score.
+     */
+    public void draw(App app){
+<span class="fc" id="L64">        app.fill(0,0,0);</span>
+<span class="fc" id="L65">        app.textSize(20);</span>
+<span class="fc" id="L66">        app.text(app.score.getName() + &quot;:&quot; + app.score.getScore(), app.score.getX(), app.score.getY());</span>
+<span class="fc" id="L67">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
